@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Toolkit ULTRA</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, Arial;
+  background: #0f172a;
+  color: white;
+}
+
+.app {
+  max-width: 420px;
+  margin: auto;
+}
+
+header {
+  text-align: center;
+  padding: 15px;
+  font-weight: bold;
+}
+
+/* NAV /
+nav {
+  display: flex;
+  justify-content: space-around;
+  background: #1e293b;
+}
+
+nav button {
+  flex: 1;
+  padding: 10px;
+  background: none;
+  border: none;
+  color: white;
+}
+
+/ PAGES /
+.page {
+  display: none;
+  padding: 15px;
+  animation: fade 0.3s;
+}
+
+@keyframes fade {
+  from {opacity:0; transform:translateY(10px);}
+  to {opacity:1;}
+}
+
+input, textarea {
+  width: 90%;
+  padding: 10px;
+  margin: 5px;
+  border-radius: 8px;
+  border: none;
+}
+
+button.action {
+  background: #3b82f6;
+  color: white;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  margin: 5px;
+}
+
+/ CARD /
+.card {
+  height: 180px;
+  background: white;
+  color: black;
+  border-radius: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/ TABLE /
+table {
+  width: 100%;
+  background: white;
+  color: black;
+  border-collapse: collapse;
+}
+td {
+  border: 1px solid black;
+  padding: 6px;
+}
+
+/ CHAT /
+.chat {
+  height: 200px;
+  overflow-y: auto;
+  background: #1e293b;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.msg {
+  margin: 5px;
+}
+
+/ XP /
+.progress {
+  height: 15px;
+  background: #334155;
+  border-radius: 10px;
+}
+.bar {
+  height: 100%;
+  background: #22c55e;
+  width: 0%;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header id="welcome"></header>
+
+<nav>
+  <button onclick="show('home')">🏠</button>
+  <button onclick="show('tt')">📅</button>
+  <button onclick="show('grades')">🧮</button>
+  <button onclick="show('cards')">📚</button>
+  <button onclick="show('ai')">🤖</button>
+</nav>
+
+<!-- HOME -->
+<div id="home" class="page">
+  <h3>🎮 Level System</h3>
+  <p id="level"></p>
+  <div class="progress"><div class="bar" id="xpBar"></div></div>
+
+  <button class="action" onclick="gainXP()">Complete Task</button>
+
+  <h3>🏆 Achievements</h3>
+  <p id="ach"></p>
+</div>
+
+<!-- TIMETABLE -->
+<div id="tt" class="page">
+  <h3>Timetable</h3>
+  <textarea id="ttInput"></textarea>
+  <button class="action" onclick="genTT()">Import</button>
+  <button class="action" onclick="toggleWeek()">Switch Week</button>
+  <h4 id="weekLabel">Week A</h4>
+  <div id="ttOut"></div>
+</div>
+
+<!-- GRADES -->
+<div id="grades" class="page">
+  <h3>Grades</h3>
+  <input id="g1"><input id="g2"><input id="g3">
+  <button class="action" onclick="calc()">Calc</button>
+  <p id="res"></p>
+</div>
+
+<!-- FLASHCARDS -->
+<div id="cards" class="page">
+  <div class="card" id="card" onclick="flip()">Tap</div>
+  <button class="action" onclick="next()">Next</button>
+  <input id="q"><input id="a">
+  <button class="action" onclick="add()">Add</button>
+</div>
+
+<!-- AI -->
+<div id="ai" class="page">
+  <div class="chat" id="chat"></div>
+  <input id="userInput" placeholder="Ask something...">
+  <button class="action" onclick="send()">Send</button>
+</div>
+
+</div>
+
+<script>
+
+/ NAV /
+function show(p){
+  document.querySelectorAll(".page").forEach(x=>x.style.display="none");
+  document.getElementById(p).style.display="block";
+}
+show("home");
+
+/ USER /
+let name=localStorage.getItem("user")||"Student";
+welcome.innerText="Hi "+name;
+
+/ XP SYSTEM /
+let xp=+localStorage.getItem("xp")||0;
+
+function gainXP(){
+  xp+=10;
+  localStorage.setItem("xp",xp);
+  updateXP();
+}
+
+function updateXP(){
+  let level=Math.floor(xp/100);
+  levelEl.innerText="Level "+level+" ("+xp+" XP)";
+  xpBar.style.width=(xp%100)+"%";
+
+  if(xp>50) ach.innerText="🔥 Getting Started!";
+  if(xp>200) ach.innerText="🏆 Study Master!";
+}
+
+let levelEl=document.getElementById("level");
+updateXP();
+
+/ TIMETABLE /
+let weekA=true;
+
+function toggleWeek(){
+  weekA=!weekA;
+  weekLabel.innerText=weekA?"Week A":"Week B";
+  genTT();
+}
+
+function genTT(){
+  let text=ttInput.value;
+  localStorage.setItem("tt",text);
+
+  let html="<table>";
+  text.split("\n").forEach(r=>{
+    let c=r.split(",");
+    let isA=c[0]?.toLowerCase().includes("a");
+
+    if((weekA&&isA)||(!weekA&&!isA)){
+      html+="<tr>";
+      c.slice(1).forEach(x=>html+="<td>"+x+"</td>");
+      html+="</tr>";
+    }
+  });
+  html+="</table>";
+  ttOut.innerHTML=html;
+}
+
+/ GRADES /
+function calc(){
+  let avg=(+g1.value+ +g2.value+ +g3.value)/3;
+  res.innerText="Avg "+avg.toFixed(1)+"%";
+}
+
+/ FLASHCARDS /
+let cards=[["Energy?","Ability to work"]];
+let i=0,f=false;
+
+function flip(){
+  card.innerText=f?cards[i][0]:cards[i][1];
+  f=!f;
+}
+function next(){
+  i=(i+1)%cards.length;
+  f=false;
+  card.innerText=cards[i][0];
+}
+function add(){
+  cards.push([q.value,a.value]);
+}
+
+/ AI CHAT */
+function send(){
+  let input=userInput.value;
+  let chatBox=document.getElementById("chat");
+
+  chatBox.innerHTML+="<div class='msg'>You: "+input+"</div>";
+
+  let response="Try revising that topic or using flashcards!";
+
+  if(input.includes("math")) response="Practice questions are key!";
+  if(input.includes("science")) response="Focus on understanding concepts.";
+
+  chatBox.innerHTML+="<div class='msg'>AI: "+response+"</div>";
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+</script>
+
+</body>
+</html>
